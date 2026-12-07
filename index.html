@@ -1,0 +1,1006 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Northside Ledger</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column app. Header, tab strip, then one panel at a time. Tables scroll inside their own wrapper. */
+:root{
+  --bg:#f3f3ee; --surface:#ffffff; --fg:#17211b; --muted:#68746d; --line:#e1e5de; --hl:#e7ece5;
+  --t-asset:#3b6b78; --t-liability:#8a6a1f; --t-equity:#75577a; --t-revenue:#4a7440; --t-expense:#9b5a4a;
+  --accent:#2f6b4f; --accent-fg:#ffffff; --rust:#9b5a4a; --bad:#b3261e; --badbg:#fdecea; --good:#1d6d41; --goodbg:#dcefe2;
+  color-scheme:light;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans);margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 56px}
+.wrap{max-width:960px;margin:0 auto;min-width:0}
+header .co{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+header h1{font-size:26px;line-height:1.15;margin:2px 0 0;font-weight:700;text-wrap:balance}
+.note{margin:12px 0 0;padding:10px 12px;background:var(--hl);border-radius:8px;color:var(--muted);font-size:13px}
+nav{display:flex;gap:4px;overflow-x:auto;margin:18px 0 18px;border-bottom:1px solid var(--line);scrollbar-width:none}
+nav a{flex:0 0 auto;padding:10px 12px;text-decoration:none;color:var(--muted);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;font-size:14px}
+nav a[aria-current="page"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h2{font-size:18px;margin:0 0 4px}
+h3{font-size:14px;margin:22px 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.sub{color:var(--muted);margin:0 0 14px;font-size:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px;min-width:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;white-space:nowrap}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.num{font-family:var(--mono);white-space:nowrap}
+td.dt{white-space:nowrap;color:var(--muted);font-size:13px}
+tr.total td{font-weight:700;border-top:2px solid var(--fg);border-bottom:none}
+tr.sub td{font-weight:600;background:var(--hl)}
+tr.group td{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;border-bottom:none;padding-top:16px}
+td.ind{padding-left:24px}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--hl);color:var(--muted);font-weight:600}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+select{appearance:none;-webkit-appearance:none;cursor:pointer;font-size:15px;min-height:42px;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2368746d' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
+option,optgroup{font-family:var(--sans);font-size:15px;color:#17211b;background:#ffffff}
+optgroup{font-weight:700;color:#68746d}
+@supports (appearance:base-select){
+  select,::picker(select){appearance:base-select}
+  select{background-image:none;padding-right:12px;display:flex;align-items:center;justify-content:space-between}
+  select::picker-icon{color:var(--muted);transition:rotate .15s}
+  select:open::picker-icon{rotate:180deg}
+  ::picker(select){background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:6px;margin-top:4px;box-shadow:0 10px 30px rgba(23,33,27,.18);max-height:min(60vh,380px)}
+  select option{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;font-size:15px;color:var(--fg);background:transparent;cursor:pointer}
+  select option::checkmark{order:1;margin-left:auto;color:var(--accent)}
+  select option:hover,select option:focus-visible{background:var(--hl)}
+  select option:checked{font-weight:600}
+  select optgroup{display:block;padding:0}
+  select optgroup>label{display:block;padding:10px 12px 4px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+}
+input.m{font-family:var(--mono);text-align:right}
+.row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end}
+button{font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:9px 14px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button.link{border:none;background:none;color:var(--accent);padding:6px 0}
+button.danger{color:var(--bad)}
+.line{display:grid;gap:8px;grid-template-columns:1fr 1fr 40px;padding:10px 0;border-bottom:1px solid var(--line)}
+.line .acct{grid-column:1 / -1}
+.line .x{padding:0;height:42px;align-self:end;color:var(--muted)}
+@media (min-width:640px){.line{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 40px}.line .acct{grid-column:auto}}
+.bar{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:12px;border-radius:8px;margin-top:12px;font-size:14px}
+.bar.ok{background:var(--goodbg);color:var(--good)} .bar.off{background:var(--hl);color:var(--fg)}
+.bar b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.err{background:var(--badbg);color:var(--bad);border-radius:8px;padding:10px 12px;margin-top:12px;font-size:14px}
+.err ul{margin:4px 0 0;padding-left:18px}
+.okmsg{background:var(--goodbg);color:var(--good);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:10px 0;display:grid;grid-template-columns:90px 1fr auto;gap:10px;align-items:baseline;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary .d{color:var(--muted);font-size:13px}
+summary .t{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:14px}
+.det{padding:0 0 12px 0}
+.check{display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:600}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.top{display:flex;gap:12px;align-items:center}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--hl);color:var(--accent);display:grid;place-items:center;flex:none}
+.top h1{font-size:20px;margin:0;line-height:1.2}
+.top .co{margin:0}
+.pill{margin-left:auto;font-size:12px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--goodbg);color:var(--good);white-space:nowrap}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+.hello{margin:6px 0 16px}
+.hello h2{font-size:30px;line-height:1.1;margin:0 0 4px;font-weight:700}
+.seg{display:flex;gap:4px;margin:0 0 16px;overflow-x:auto}
+.seg button{border:none;background:none;color:var(--muted);padding:9px 16px;border-radius:99px;font-weight:500;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--hl);color:var(--fg);font-weight:600}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.stat,.card{background:var(--surface);border-radius:16px;padding:16px;min-width:0}
+.card{margin-bottom:16px}
+a.stat{display:block;text-decoration:none;color:inherit;border:1px solid transparent}
+a.stat:hover{border-color:var(--line)}
+a.stat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.stat .k{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;gap:6px}
+.stat .v{font-size:clamp(21px,6.4vw,30px);font-weight:700;color:var(--accent);margin:10px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.stat .v.rust{color:var(--rust)}
+.stat .chg{margin-top:2px;font-weight:600}
+.stat .chg.in{color:var(--accent)}
+.stat .chg.out{color:var(--rust)}
+.stat .l{font-size:13px;color:var(--muted)}
+textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%;min-height:92px;resize:vertical}
+textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.act{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.act:last-child{border-bottom:none}
+.act .ic{width:38px;height:38px;border-radius:10px;background:var(--bg);display:grid;place-items:center;color:var(--muted);flex:none}
+.act .m{flex:1;min-width:0}
+.act .m b{display:block;font-weight:600;overflow-wrap:anywhere}
+.act .m span{font-size:13px;color:var(--muted)}
+.act .a{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.a.in{color:var(--accent)} .a.out{color:var(--rust)}
+.cardhd{display:flex;justify-content:space-between;align-items:baseline}
+.cardhd h2{font-size:20px}
+.cardhd a{color:var(--accent);font-weight:600;font-size:14px;text-decoration:none}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tile{display:block;text-decoration:none;color:var(--fg);background:var(--bg);border-radius:14px;padding:16px;font-weight:500}
+.tile svg{display:block;color:var(--accent);margin-bottom:14px}
+.alink{color:var(--fg);text-decoration:none;font-weight:500}
+.alink:hover{color:var(--accent);text-decoration:underline}
+.alink:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.tag.t-Asset{color:var(--t-asset);background:color-mix(in srgb,var(--t-asset) 13%,transparent)}
+.tag.t-Liability{color:var(--t-liability);background:color-mix(in srgb,var(--t-liability) 13%,transparent)}
+.tag.t-Equity{color:var(--t-equity);background:color-mix(in srgb,var(--t-equity) 13%,transparent)}
+.tag.t-Revenue{color:var(--t-revenue);background:color-mix(in srgb,var(--t-revenue) 13%,transparent)}
+.tag.t-Expense{color:var(--t-expense);background:color-mix(in srgb,var(--t-expense) 13%,transparent)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.expbar{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin:-6px 0 14px}
+button.icon{position:relative;width:38px;height:38px;padding:0;border-radius:50%;display:grid;place-items:center;color:var(--accent);background:var(--surface)}
+button.icon::after{content:"Export CSV";position:absolute;right:46px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:600;background:var(--fg);color:var(--bg);padding:3px 8px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none}
+button.icon:hover::after,button.icon:focus-visible::after{opacity:1}
+#exmsg{font-size:12px;color:var(--muted);margin-right:auto}
+.revbox{margin-top:10px;padding:12px;background:var(--hl);border-radius:10px}
+.rev-row summary{opacity:.7}
+.mtabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mtabs.one{grid-template-columns:1fr}
+.mtab{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:15px;font-weight:600}
+.mtab svg{flex:none}
+.mtab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.mbody{margin-top:14px}
+.mh{text-transform:none;letter-spacing:0;font-size:16px;color:var(--fg);margin:0 0 4px}
+.prev{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.irow{border-bottom:1px solid var(--line);padding:12px 0}
+.irow.bad{background:var(--badbg);border-radius:8px;padding:10px 12px;margin:6px 0}
+.ih{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:8px}
+.ig{display:grid;gap:8px;grid-template-columns:1fr}
+@media (min-width:640px){.ig{grid-template-columns:150px minmax(0,1fr) minmax(0,1fr)}}
+.chk{display:flex;gap:6px;align-items:center;margin:0;color:var(--fg);font-size:14px}
+.chk input{width:auto}
+.b{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px}
+.b.ok{background:var(--goodbg);color:var(--good)} .b.sug{background:var(--hl);color:var(--muted)} .b.warn{background:var(--badbg);color:var(--bad)}
+.foot{text-align:center;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.chk{list-style:none;margin:12px 0 0;padding:0;font-size:14px}
+.chk li{padding:4px 0 4px 22px;position:relative}
+.chk li::before{content:'';position:absolute;left:4px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--good)}
+.chk li.bad{color:var(--bad)} .chk li.bad::before{background:var(--bad)}
+.fmt{margin:0 0 12px;font-size:13px}
+.fmt summary{cursor:pointer;font-weight:600;color:var(--accent);padding:4px 0;display:inline-flex;align-items:center;gap:8px;list-style:none}
+.fmt summary::-webkit-details-marker{display:none}
+.fmt .q{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--accent);display:inline-grid;place-items:center;font-size:12px;line-height:1}
+.fmt p{margin:6px 0;color:var(--muted)}
+.fmt .accts{display:flex;flex-wrap:wrap;gap:4px 12px}
+.fmt .accts span{white-space:nowrap}
+</style>
+
+<div class="wrap">
+  <header class="top" id="hdr"></header>
+  <nav id="nav" aria-label="Sections"></nav>
+  <main id="app"></main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/*CORE*/
+const TYPES=['Asset','Liability','Equity','Revenue','Expense'];
+const NORMAL={Asset:'D',Liability:'C',Equity:'C',Revenue:'C',Expense:'D'};
+const pad=n=>String(n).padStart(2,'0');
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// Money is stored as integer cents so totals never drift.
+function toCents(v){
+  let s=String(v==null?'':v).replace(/[$,\s]/g,'');
+  if(s==='')return 0;
+  if(!/^\d*\.?\d{0,2}$/.test(s)||s==='.')return NaN;
+  const [w,f='']=s.split('.');
+  return (parseInt(w||'0',10))*100+parseInt((f+'00').slice(0,2),10);
+}
+function fmt(c){
+  const neg=c<0,a=Math.abs(c);
+  return (neg?'-':'')+Math.floor(a/100).toLocaleString('en-US')+'.'+pad(a%100);
+}
+const usd=c=>(c<0?'-$':'$')+fmt(Math.abs(c));
+function fmtDate(s){const [y,m,d]=s.split('-');return MON[+m-1]+' '+(+d)+', '+y}
+
+function seedAccounts(){
+  return [
+    [1000,'Cash','Asset'],[1100,'Accounts Receivable','Asset'],[1200,'Inventory','Asset'],[1500,'Equipment','Asset'],
+    [2000,'Accounts Payable','Liability'],[2100,'Loan Payable','Liability'],[2200,'Sales Tax Payable','Liability'],
+    [3000,"Owner's Equity",'Equity'],[4000,'Sales Revenue','Revenue'],
+    [5000,'Cost of Goods Sold','Expense'],[6100,'Rent Expense','Expense'],
+    [6200,'Wages Expense','Expense'],[6300,'Other Business Expenses','Expense']
+  ].map(([num,name,type])=>({num,name,type}));
+}
+function seedEntries(){
+  const E=[];
+  const add=(date,memo,lines)=>E.push({date,memo,lines:lines.map(([acct,d,c])=>({acct,d:Math.round(d*100),c:Math.round(c*100)}))});
+  const Y='2026-';
+  const dt=(m,d)=>Y+pad(m)+'-'+pad(d);
+  const eom=[31,28,31,30,31,30,31,31,30,31,30];
+  add(dt(1,2),'Owner capital contribution',[[1000,30000,0],[3000,0,30000]]);
+  add(dt(1,5),'Bank loan proceeds',[[1000,20000,0],[2100,0,20000]]);
+  add(dt(1,8),'Shelving, display tables and register',[[1500,6500,0],[1000,0,6500]]);
+  const sales=[4200,6800,9100,11800,14200,13500,12900,13100,11200,12400,16800];
+  const TAX=0.08,tax=x=>Math.round(x*TAX*100)/100; // placeholder 8% rate on retail sales; wholesale invoices treated as resale-exempt
+  const buys=[2100,3000,4200,5200,6100,5800,5500,5600,4900,5300,7200];
+  const cogs=[1680,2720,4600,4720,5680,6640,5160,5240,5580,4960,7480];
+  add(dt(1,12),'Opening stock of plants and pots',[[1200,3000,0],[1000,0,3000]]);
+  const other=[380,420,510,470,530,610,640,590,520,480,560];
+  const otherMemo=['Utilities and internet','Packaging and supplies','Liability insurance','Card processing fees'];
+  for(let m=1;m<=11;m++){
+    add(dt(m,m===1?9:1),'Monthly rent',[[6100,2400,0],[1000,0,2400]]);
+    if(m>=2)add(dt(m,5),'Loan payment: principal $400, interest $90',[[2100,400,0],[6300,90,0],[1000,0,490]]);
+    add(dt(m,10),'Plant and pot order from wholesale supplier (on account)',[[1200,buys[m-1],0],[2000,0,buys[m-1]]]);
+    add(dt(m,eom[m-1]),'Cost of goods sold for the month (stock sold)',[[5000,cogs[m-1],0],[1200,0,cogs[m-1]]]);
+    add(dt(m,20),otherMemo[(m-1)%4],[[6300,other[m-1],0],[1000,0,other[m-1]]]);
+    if(m<=10)add(dt(m,25),'Pay supplier invoice',[[2000,buys[m-1],0],[1000,0,buys[m-1]]]);
+    add(dt(m,28),'Payroll',[[6200,m>=7?3600:3200,0],[1000,0,m>=7?3600:3200]]);
+    add(dt(m,eom[m-1]),'Cash and card sales for the month, includes 8% sales tax',[[1000,sales[m-1]+tax(sales[m-1]),0],[4000,0,sales[m-1]],[2200,0,tax(sales[m-1])]]);
+  }
+  add(dt(12,1),'Monthly rent',[[6100,2400,0],[1000,0,2400]]);
+  add(dt(12,2),'Cash and card sales, includes 8% sales tax',[[1000,640+tax(640),0],[4000,0,640],[2200,0,tax(640)]]);
+  [[4,20,'Q1',[0,1,2]],[7,20,'Q2',[3,4,5]],[10,20,'Q3',[6,7,8]]].forEach(([mm,dd,q,ix])=>{
+    const due=ix.reduce((t,i)=>t+tax(sales[i]),0);
+    add(dt(mm,dd),'Sales tax payment to the state ('+q+')',[[2200,due,0],[1000,0,due]]);
+  });
+  add(dt(12,2),'Cost of goods sold for the sales above',[[5000,260,0],[1200,0,260]]);
+  add(dt(3,20),'Wholesale order, Greenway Landscaping (invoiced)',[[1100,2400,0],[4000,0,2400]]);
+  add(dt(4,18),'Payment received, Greenway Landscaping',[[1000,2400,0],[1100,0,2400]]);
+  add(dt(6,12),'Wholesale order, Maple Court Apartments (invoiced)',[[1100,3100,0],[4000,0,3100]]);
+  add(dt(7,10),'Payment received, Maple Court Apartments',[[1000,3100,0],[1100,0,3100]]);
+  add(dt(9,9),'Wholesale order, Greenway Landscaping (invoiced)',[[1100,2750,0],[4000,0,2750]]);
+  add(dt(10,14),'Payment received, Greenway Landscaping',[[1000,2750,0],[1100,0,2750]]);
+  add(dt(11,18),'Wholesale order, Riverbend Cafe (invoiced)',[[1100,1900,0],[4000,0,1900]]);
+  E.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  E.forEach((e,i)=>e.id=i+1);
+  return E;
+}
+
+// Returns {ok, errors[], lines[]} for a draft whose amounts are strings from the form.
+function validateEntry(draft,accounts,lock,fy){
+  const errors=[],lines=[];
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(draft.date||''))errors.push('Pick a date for this entry.');
+  else if(fy&&+draft.date.slice(0,4)!==fy)errors.push('This entry is dated '+draft.date.slice(0,4)+', but these books cover '+fy+'. Check the year.');
+  else if(lock&&draft.date<=lock)errors.push('The books are closed through '+fmtDate(lock)+'. Date this entry after that, or reopen the month first.');
+  if(!String(draft.memo||'').trim())errors.push('Add a memo that says what happened, such as "Paid October rent".');
+  let n=0;
+  draft.lines.forEach((l,i)=>{
+    const blank=!l.acct&&String(l.debit||'').trim()===''&&String(l.credit||'').trim()==='';
+    if(blank)return;
+    n++;const label='Line '+(i+1);
+    const d=toCents(l.debit),c=toCents(l.credit);
+    if(!l.acct){errors.push(label+': choose an account.');return}
+    if(!accounts.some(a=>a.num===+l.acct)){errors.push(label+': that account does not exist.');return}
+    if(Number.isNaN(d)||Number.isNaN(c)){errors.push(label+': amounts must be positive numbers like 1250 or 1,250.50.');return}
+    if(d>99999999999||c>99999999999){errors.push(label+': amounts above 999,999,999.99 are not supported.');return}
+    if(d>0&&c>0){errors.push(label+' has both a debit and a credit. Put each amount on its own line.');return}
+    if(d===0&&c===0){errors.push(label+' needs an amount in either the debit or the credit column.');return}
+    lines.push({acct:+l.acct,d,c});
+  });
+  if(n<2||lines.length<2&&errors.length===0)errors.push('An entry needs at least two lines, for example one debit and one credit.');
+  if(!errors.length){
+    const D=lines.reduce((s,l)=>s+l.d,0),C=lines.reduce((s,l)=>s+l.c,0);
+    if(D!==C){
+      const diff=Math.abs(D-C);
+      errors.push('Debits ('+usd(D)+') and credits ('+usd(C)+') do not match. '+(D>C?'Debits are ':'Credits are ')+usd(diff)+' higher. Every entry must have equal debits and credits, so add a '+(D>C?'credit':'debit')+' of '+usd(diff)+' or correct an amount.');
+    }
+  }
+  return {ok:errors.length===0,errors,lines};
+}
+
+function sums(entries,asOf){
+  const m={};
+  for(const e of entries){
+    if(asOf&&e.date>asOf)continue;
+    for(const l of e.lines){const r=m[l.acct]||(m[l.acct]={d:0,c:0});r.d+=l.d;r.c+=l.c}
+  }
+  return m;
+}
+const normalBal=(type,r)=>r?(NORMAL[type]==='D'?r.d-r.c:r.c-r.d):0;
+const byNum=(a,b)=>a.num-b.num;
+
+function ledgerFor(num,entries,accounts){
+  const a=accounts.find(x=>x.num===num);if(!a)return {rows:[],end:0};
+  const rows=[];
+  for(const e of entries)for(const l of e.lines)if(l.acct===num)rows.push({date:e.date,id:e.id,memo:e.memo,d:l.d,c:l.c});
+  rows.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:x.id-y.id);
+  let run=0;
+  for(const r of rows){run+=NORMAL[a.type]==='D'?r.d-r.c:r.c-r.d;r.bal=run}
+  return {rows,end:run,acct:a};
+}
+function allLines(entries,accounts){
+  const out=[];
+  for(const e of [...entries].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id))
+    for(const l of e.lines){const a=accounts.find(x=>x.num===l.acct);out.push({date:e.date,id:e.id,memo:e.memo,acct:l.acct,name:a?a.name:'',d:l.d,c:l.c})}
+  return out;
+}
+function trialBalance(entries,accounts,asOf){
+  const s=sums(entries,asOf);let td=0,tc=0;
+  const rows=[...accounts].sort(byNum).map(a=>{
+    const r=s[a.num]||{d:0,c:0},net=r.d-r.c;
+    const debit=net>0?net:0,credit=net<0?-net:0;td+=debit;tc+=credit;
+    return {...a,debit,credit};
+  });
+  return {rows,td,tc};
+}
+function incomeStatement(entries,accounts,from,to){
+  const s={};
+  for(const e of entries){
+    if(e.date<from||e.date>to)continue;
+    for(const l of e.lines){const r=s[l.acct]||(s[l.acct]={d:0,c:0});r.d+=l.d;r.c+=l.c}
+  }
+  const pick=f=>accounts.filter(f).sort(byNum).map(a=>({...a,amt:normalBal(a.type,s[a.num])}));
+  const rev=pick(a=>a.type==='Revenue'),cogs=pick(a=>a.type==='Expense'&&a.num<6000),opex=pick(a=>a.type==='Expense'&&a.num>=6000);
+  const sum=x=>x.reduce((t,r)=>t+r.amt,0);
+  const totalRev=sum(rev),totalCogs=sum(cogs),totalOpex=sum(opex);
+  return {rev,cogs,opex,totalRev,totalCogs,totalOpex,gross:totalRev-totalCogs,net:totalRev-totalCogs-totalOpex};
+}
+function balanceSheet(entries,accounts,asOf){
+  const s=sums(entries,asOf);
+  const pick=t=>accounts.filter(a=>a.type===t).sort(byNum).map(a=>({...a,amt:normalBal(a.type,s[a.num])}));
+  const assets=pick('Asset'),liab=pick('Liability'),eq=pick('Equity');
+  let ni=0;
+  for(const a of accounts){if(a.type==='Revenue')ni+=normalBal(a.type,s[a.num]);if(a.type==='Expense')ni-=normalBal(a.type,s[a.num])}
+  const sum=x=>x.reduce((t,r)=>t+r.amt,0);
+  const tA=sum(assets),tL=sum(liab),tE=sum(eq)+ni;
+  return {assets,liab,eq,ni,tA,tL,tE,diff:tA-(tL+tE)};
+}
+/* ---- Import helpers ---- */
+function csvParse(text){
+  const t=String(text||'').replace(/^﻿/,'');
+  const first=t.split(/\r?\n/)[0]||'';
+  const delim=first.includes('\t')?'\t':',';
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){
+    const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===delim){row.push(f);f=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';rows.push(row);row=[]}
+    else f+=ch;
+  }
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows;
+}
+function parseDate(v){
+  const s=String(v==null?'':v).trim();if(!s)return null;
+  let y,m,d,x;
+  if((x=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)))[y,m,d]=[+x[1],+x[2],+x[3]];
+  else if((x=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/))){m=+x[1];d=+x[2];y=+x[3];if(y<100)y+=2000}
+  else if(/^\d{5}$/.test(s)){const dt=new Date(Math.round((+s-25569)*86400000));[y,m,d]=[dt.getUTCFullYear(),dt.getUTCMonth()+1,dt.getUTCDate()]}
+  else return null;
+  const chk=new Date(Date.UTC(y,m-1,d));
+  if(chk.getUTCFullYear()!==y||chk.getUTCMonth()!==m-1||chk.getUTCDate()!==d)return null;
+  return y+'-'+pad(m)+'-'+pad(d);
+}
+// Signed cents. Negative: leading or trailing minus, or parentheses. Returns null if unreadable.
+function parseAmount(v){
+  const s=String(v==null?'':v).trim();if(!s)return null;
+  const neg=/^\(.*\)$/.test(s)||/^-/.test(s)||/-$/.test(s);
+  const c=toCents(s.replace(/[()\-]/g,''));
+  return Number.isNaN(c)?null:(neg?-c:c);
+}
+function resolveAcct(val,accounts){
+  const s=String(val==null?'':val).trim().toLowerCase();if(!s)return null;
+  if(/^\d{4}$/.test(s)){const a=accounts.find(x=>x.num===+s);return a?a.num:null}
+  const lead=s.match(/^(\d{4})\s*[-·:]\s*(.+)$/);
+  if(lead){const a=accounts.find(x=>x.num===+lead[1]);return a&&a.name.toLowerCase()===lead[2].trim()?a.num:null}
+  const a=accounts.find(x=>x.name.toLowerCase()===s);
+  return a?a.num:null;
+}
+// Keyword-based suggestion from the description and the direction of the money.
+function suggestAccount(desc,cents,accounts){
+  const s=' '+String(desc||'').toLowerCase()+' ';
+  const t=r=>r.test(s);
+  let n=null;
+  if(cents>0){
+    if(t(/loan|borrow|line of credit/))n=2100;
+    else if(t(/owner|invest|capital|contribut/))n=3000;
+    else if(t(/payment on invoice|payment received|received payment|invoice|collected|payment from|\binv\b/))n=1100;
+    else if(t(/sale|sales|deposit|square|stripe|shopify|customer|market|register|walk-in/))n=4000;
+  }else{
+    if(t(/\brent\b|lease/))n=6100;
+    else if(t(/payroll|wages|salary|salaries|gusto|\badp\b/))n=6200;
+    else if(t(/sales tax|comptroller|dept of revenue|department of revenue|state tax/))n=2200;
+    else if(t(/loan|mortgage|principal/))n=2100;
+    else if(t(/pay(ment)?.*(invoice|supplier|vendor)|invoice payment|bill pay/))n=2000;
+    else if(t(/equipment|shelving|fixture|furniture|display case|cart|truck|register/))n=1500;
+    else if(t(/wholesale|nursery|inventory|plants|pots|soil|seed|supplier|vendor|greenleaf|stock|order/))n=1200;
+    else if(t(/electric|utility|utilities|internet|water|gas|insurance|fee|supplies|packaging|software|subscription|phone|advert|marketing|bank/))n=6300;
+  }
+  if(n!==null&&accounts.some(a=>a.num===n))return {acct:n,source:'suggested'};
+  const g=cents>0?4000:6300;
+  return {acct:accounts.some(a=>a.num===g)?g:null,source:'guess'};
+}
+// table: array of row arrays (strings). Money in is positive, money out is negative.
+function buildImportRows(table,accounts,entries,flip){
+  const norm=s=>String(s==null?'':s).trim();
+  const T=table.filter(r=>r.some(c=>norm(c)!==''));
+  if(!T.length)return {error:'No rows found. Paste or upload at least one row of data.'};
+  const hasHeader=T[0].some(c=>/date/i.test(norm(c)));
+  let ci={date:0,memo:1,amount:2,account:3,debit:-1,credit:-1},data=T;
+  if(hasHeader){
+    const H=T[0].map(c=>norm(c).toLowerCase());
+    const find=(...rx)=>H.findIndex(h=>rx.some(r=>r.test(h)));
+    ci={date:find(/date/),memo:find(/desc|memo|payee|detail|narrat|name|reference/),amount:find(/^amount$/,/amount|amt/),account:find(/account|category|code|coding/),debit:find(/debit|withdraw|money out|paid out/),credit:find(/credit|deposit|money in|paid in/)};
+    const dA=find(/debit.*(account|acct)/),cA=find(/credit.*(account|acct)/);
+    if(dA>=0&&cA>=0)ci={date:ci.date,memo:ci.memo,amount:find(/^amount$/,/amount|amt/),account:-1,debit:-1,credit:-1,dacct:dA,cacct:cA};
+    data=T.slice(1).filter(r=>!/^\s*example\b/i.test(norm(r[ci.memo>=0?ci.memo:1])));
+    if(ci.date<0)return {error:'I could not find a Date column. Add a header row with Date, Description and Amount.'};
+    if(ci.dacct>=0&&ci.amount<0)return {error:'I could not find an Amount column. Add one named Amount with positive numbers.'};
+    if(ci.amount<0&&ci.debit<0&&ci.credit<0)return {error:'I could not find an Amount column. Add one named Amount, or Debit and Credit columns.'};
+  }
+  const seen=new Set();
+  for(const e of entries)seen.add(e.date+'|'+e.memo.toLowerCase().trim()+'|'+e.lines.reduce((s,l)=>s+l.d,0));
+  const rows=data.map((r,i)=>{
+    const n=i+(hasHeader?2:1),g=k=>ci[k]>=0?norm(r[ci[k]]):'';
+    const row={n,date:parseDate(g('date')),memo:g('memo')||'Imported transaction',cents:0,acct:'',source:'none',note:'',include:false,dup:false,error:'',raw:{date:g('date'),amount:g('amount')||g('credit')||g('debit')}};
+    if(!row.date){row.error='Date "'+g('date')+'" was not recognized. Use YYYY-MM-DD or M/D/YYYY.';return row}
+    if(ci.dacct>=0){
+      const pc=g('amount')!==''?parseAmount(g('amount')):null;
+      if(pc===null||pc===0){row.error='Amount is missing, zero or not a number.';return row}
+      if(pc<0){row.error='Amount must be positive when the file has Debit account and Credit account columns. Those columns say which way the money moves.';return row}
+      const gd=g('dacct'),gc=g('cacct'),dn=gd?resolveAcct(gd,accounts):null,cn=gc?resolveAcct(gc,accounts):null,notes=[];
+      row.pair=true;row.cents=pc;row.dr=dn===null?'':String(dn);row.cr=cn===null?'':String(cn);
+      if(gd&&dn===null)notes.push('Debit account "'+gd+'" is not in your chart.');
+      if(!gd)notes.push('Debit account is blank.');
+      if(gc&&cn===null)notes.push('Credit account "'+gc+'" is not in your chart.');
+      if(!gc)notes.push('Credit account is blank.');
+      if(dn!==null&&dn===cn)notes.push('Debit and credit accounts are the same.');
+      row.source=dn!==null&&cn!==null&&dn!==cn?'provided':'none';
+      row.note=notes.join(' ');
+      const kk=row.date+'|'+row.memo.toLowerCase().trim()+'|'+pc;row.dup=seen.has(kk);seen.add(kk);
+      row.include=row.source==='provided'&&!row.dup;
+      return row;
+    }
+    let c=null;
+    if(ci.amount>=0&&g('amount')!=='')c=parseAmount(g('amount'));
+    else{
+      const out=ci.debit>=0?parseAmount(g('debit')):null,inn=ci.credit>=0?parseAmount(g('credit')):null;
+      if(out!==null||inn!==null)c=Math.abs(inn||0)-Math.abs(out||0);
+    }
+    if(c===null||c===0){row.error='Amount is missing, zero or not a number.';return row}
+    row.cents=c;
+    const given=g('account');let acct=given?resolveAcct(given,accounts):null;
+    if(acct!==null){row.acct=String(acct);row.source='provided'}
+    else{
+      const sg=suggestAccount(row.memo,flip?-c:c,accounts);
+      row.acct=sg.acct===null?'':String(sg.acct);row.source=sg.acct===null?'none':sg.source;
+      if(given)row.note='Account "'+given+'" is not in your chart, so one was suggested.';
+    }
+    const k2=row.date+'|'+row.memo.toLowerCase().trim()+'|'+Math.abs(c);row.dup=seen.has(k2);seen.add(k2);
+    row.include=row.source!=='guess'&&row.source!=='none'&&!row.dup;
+    return row;
+  });
+  return {rows};
+}
+/* ---- Export helpers: rows are arrays; money is a number in dollars, ids are strings ---- */
+function csvOut(rows){
+  return rows.map(r=>r.map(c=>{
+    if(typeof c==='number')return c.toFixed(2);
+    const s=c==null?'':String(c);
+    return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+  }).join(',')).join('\r\n');
+}
+function exportRows(tab,S){
+  const A=S.accounts,E=S.entries,asOf=S.asOf,d=c=>c/100;
+  const co=['Northside Plant Store LLC'];
+  const aname=n=>{const a=A.find(x=>x.num===n);return a?a.name:''};
+  if(tab==='accounts'){
+    const s=sums(E);
+    return [co,['Chart of accounts'],[],['Number','Name','Type','Balance'],...[...A].sort(byNum).map(a=>[String(a.num),a.name,a.type,d(normalBal(a.type,s[a.num]))])];
+  }
+  if(tab==='journal'){
+    const out=[co,['Journal entries'],[],['Entry','Date','Memo','Account number','Account name','Debit','Credit','Reversal of entry']];
+    [...E].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id).forEach(e=>e.lines.forEach(l=>out.push([String(e.id),e.date,e.memo,String(l.acct),aname(l.acct),l.d?d(l.d):'',l.c?d(l.c):'',e.reverses?String(e.reverses):''])));
+    return out;
+  }
+  if(tab==='ledger'&&S.ledger==='all'){
+    const R=allLines(E,A),td=R.reduce((s,r)=>s+r.d,0),tc=R.reduce((s,r)=>s+r.c,0);
+    return [co,['Account ledger'],['Account','All accounts'],[],['Date','Entry','Account','Memo','Debit','Credit'],...R.map(r=>[r.date,String(r.id),r.acct+' '+r.name,r.memo,r.d?d(r.d):'',r.c?d(r.c):'']),['','','','Total',d(td),d(tc)]];
+  }
+  if(tab==='ledger'){
+    const L=ledgerFor(S.ledger,E,A),a=L.acct;
+    const out=[co,['Account ledger'],['Account',a?a.num+' '+a.name:''],['Type',a?a.type:''],[],['Date','Entry','Memo','Debit','Credit','Balance']];
+    L.rows.forEach(r=>out.push([r.date,String(r.id),r.memo,r.d?d(r.d):'',r.c?d(r.c):'',d(r.bal)]));
+    out.push(['','','Ending balance','','',d(L.end)]);
+    return out;
+  }
+  if(tab==='trial-balance'){
+    const T=trialBalance(E,A,asOf);
+    return [co,['Trial balance'],['As of',asOf],[],['Number','Account','Debit','Credit'],...T.rows.map(r=>[String(r.num),r.name,r.debit?d(r.debit):'',r.credit?d(r.credit):'']),['','Total',d(T.td),d(T.tc)]];
+  }
+  if(tab==='statements'){
+    const from=asOf.slice(0,4)+'-01-01',I=incomeStatement(E,A,from,asOf),B=balanceSheet(E,A,asOf);
+    const out=[co,['Income statement',from+' to '+asOf],[],['Section','Account','Amount']];
+    const sec=(n,rows)=>rows.forEach(r=>out.push([n,r.name,d(r.amt)]));
+    sec('Revenue',I.rev);out.push(['Revenue','Total revenue',d(I.totalRev)]);
+    sec('Cost of goods sold',I.cogs);out.push(['Cost of goods sold','Total cost of goods sold',d(I.totalCogs)]);
+    out.push(['','Gross profit',d(I.gross)]);
+    sec('Operating expenses',I.opex);out.push(['Operating expenses','Total operating expenses',d(I.totalOpex)]);
+    out.push(['','Net income',d(I.net)],[],['Balance sheet','As of '+asOf],[],['Section','Account','Amount']);
+    sec('Assets',B.assets);out.push(['Assets','Total assets',d(B.tA)]);
+    sec('Liabilities',B.liab);out.push(['Liabilities','Total liabilities',d(B.tL)]);
+    sec('Equity',B.eq);out.push(['Equity','Net income to date',d(B.ni)],['Equity','Total equity',d(B.tE)],['','Total liabilities and equity',d(B.tL+B.tE)]);
+    return out;
+  }
+  // home
+  const yr=asOf.slice(0,4),mo=asOf.slice(0,7);
+  const from=S.period==='ytd'?yr+'-01-01':S.period==='month'?mo+'-01':'0000-01-01';
+  const I=incomeStatement(E,A,from,asOf),cash=normalBal('Asset',sums(E,asOf)[1000]);
+  const label=S.period==='ytd'?'Year to date '+yr:S.period==='month'?'Month of '+mo:'All time';
+  return [co,['Summary'],['Period',label],['Through',asOf],[],['Metric','Amount'],['Cash balance',d(cash)],['Revenue',d(I.totalRev)],['Cost of goods sold',d(I.totalCogs)],['Operating expenses',d(I.totalOpex)],['Net income',d(I.net)]];
+}
+const monthEnd=ym=>{const [y,m]=ym.split('-').map(Number);return ym+'-'+pad(new Date(y,m,0).getDate())};
+function closeChecks(entries,accounts,end){
+  const T=trialBalance(entries,accounts,end),B=balanceSheet(entries,accounts,end),I=incomeStatement(entries,accounts,end.slice(0,7)+'-01',end);
+  const n=entries.filter(e=>e.date.slice(0,7)===end.slice(0,7)).length;
+  return {tbOk:T.td===T.tc,bsOk:B.diff===0,td:T.td,net:I.net,n,ok:T.td===T.tc&&B.diff===0};
+}
+/*ENDCORE*/
+
+/* ---------- App ---------- */
+const KEY='northside-ledger-v2';
+const state={accounts:seedAccounts(),entries:seedEntries(),tab:'home',ledger:1000,asOf:'',draft:null,msg:'',errs:[],acctErrs:[],period:'ytd',addOpen:false,imp:{rows:null,cash:1000,text:'',err:'',msg:'',errs:[]},mode:null,jmsg:'',stmt:'income',acctDraft:{num:'',name:'',type:'Asset'}};
+try{
+  const raw=localStorage.getItem(KEY);
+  if(raw){const o=JSON.parse(raw);if(Array.isArray(o.accounts)&&Array.isArray(o.entries)){state.accounts=o.accounts;state.entries=o.entries;if(/^\d{4}-\d{2}-\d{2}$/.test(o.lock||''))state.lock=o.lock;
+    if(!state.accounts.some(a=>a.num===2200||/sales tax/i.test(a.name)))state.accounts.push({num:2200,name:'Sales Tax Payable',type:'Liability'})}}
+}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({accounts:state.accounts,entries:state.entries,lock:state.lock}))}catch(e){}}
+const fiscalYear=()=>state.entries.length?Math.min(...state.entries.map(e=>+e.date.slice(0,4))):new Date().getFullYear();
+const maxDate=()=>state.entries.reduce((m,e)=>e.date>m?e.date:m,'2026-01-01');
+state.asOf=maxDate();
+state.lock=state.lock||'';state.closeSel='';state.closeMsg='';
+function newDraft(date){return {date:date||maxDate(),memo:'',lines:[{acct:'',debit:'',credit:''},{acct:'',debit:'',credit:''}]}}
+state.draft=newDraft();
+
+const TABS=[['home','Home'],['accounts','Accounts'],['journal','Journal'],['ledger','Ledger'],['trial-balance','Trial balance'],['statements','Statements']];
+const $=id=>document.getElementById(id);
+const aName=n=>{const a=state.accounts.find(x=>x.num===n);return a?a.num+' · '+a.name:String(n)};
+const GROUPS=[['Asset','Assets'],['Liability','Liabilities'],['Equity','Equity'],['Revenue','Revenue'],['Expense','Expenses']];
+const acctOpts=sel=>'<option value="">Choose account…</option>'+GROUPS.map(([t,l])=>{const as=state.accounts.filter(a=>a.type===t).sort(byNum);return as.length?`<optgroup label="${l}">`+as.map(a=>`<option value="${a.num}"${String(sel)===String(a.num)?' selected':''}>${a.num} · ${esc(a.name)}</option>`).join('')+'</optgroup>':''}).join('');
+const money=c=>fmt(c);
+const cell=c=>c?fmt(c):'';
+
+const ICON={
+  leaf:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14"/><path d="M5 19c3-5 6-8 9-10"/></svg>',
+  wallet:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7zm0 0V6a2 2 0 0 1 2-2h11"/><circle cx="16" cy="14" r="1"/></svg>',
+  up:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
+  receipt:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>',
+  bars:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-6M10 20V9M15 20v-9M20 20V5"/></svg>',
+  spark:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2 5.5L19.5 10 14 12l-2 5.5L10 12 4.5 10 10 8.5 12 3z"/></svg>',
+  doc:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>',
+  book:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1V5z"/><path d="M12 6v14"/></svg>',
+  ledger:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v15H7a1 1 0 0 0 0 2h12"/><path d="M6 3v16"/></svg>',
+  scale:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-3 7h6zM19 7l-3 7h6z"/></svg>'
+};
+const usd0=c=>(c<0?'-$':'$')+Math.round(Math.abs(c)/100).toLocaleString('en-US');
+function booksOk(){
+  const T=trialBalance(state.entries,state.accounts,state.asOf),B=balanceSheet(state.entries,state.accounts,state.asOf);
+  return T.td===T.tc&&B.diff===0;
+}
+function renderHeader(){
+  const ok=booksOk();
+  $('hdr').innerHTML=`<div class="logo">${ICON.leaf}</div><div><h1>Northside Ledger</h1><div class="co">Northside Plant Store LLC</div></div><span class="pill${ok?'':' bad'}">${ok?'Books balanced':'Out of balance'}</span>`;
+}
+function viewHome(){
+  const yr=state.asOf.slice(0,4),mo=state.asOf.slice(0,7);
+  const from=state.period==='ytd'?yr+'-01-01':state.period==='month'?mo+'-01':'0000-01-01';
+  const I=incomeStatement(state.entries,state.accounts,from,state.asOf);
+  const cash=normalBal('Asset',sums(state.entries,state.asOf)[1000]);
+  const exp=I.totalCogs+I.totalOpex;
+  let cashChg=0;for(const e of state.entries){if(e.date<from||e.date>state.asOf)continue;for(const l of e.lines)if(l.acct===1000)cashChg+=l.d-l.c}
+  const lab=state.period==='ytd'?'YTD':state.period==='month'?MON[+mo.slice(5)-1]:'All time';
+  const h=new Date().getHours(),greet=h<5||h>=22?'Working late?':h<12?'Good morning.':h<17?'Good afternoon.':'Good evening.';
+  const recent=[...state.entries].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id).slice(0,4).map(e=>{
+    const cl=e.lines.filter(l=>l.acct===1000),other=e.lines.find(l=>l.acct!==1000)||e.lines[0];
+    let amt,cls;
+    if(cl.length){const net=cl.reduce((s,l)=>s+l.d-l.c,0);amt=(net>=0?'+':'-')+usd0(Math.abs(net));cls=net>=0?'in':'out'}
+    else{amt=usd0(e.lines.reduce((s,l)=>s+l.d,0));cls=''}
+    const d=e.date.split('-');
+    return `<div class="act"><div class="ic">${ICON.doc}</div><div class="m"><b>${esc(e.memo)}</b><span>${MON[+d[1]-1]} ${d[2]} · ${esc((state.accounts.find(a=>a.num===other.acct)||{}).name||'')}</span></div><div class="a ${cls}">${amt}</div></div>`;
+  }).join('');
+  return `<div class="hello"><h2>${greet}</h2><p class="sub" style="margin:0">Here's your business at a glance.${state.lock?' Books closed through '+fmtDate(state.lock)+'.':''}</p></div>
+  <div class="seg" role="group" aria-label="Period">${[['ytd','YTD '+yr],['month','Monthly'],['all','All time']].map(([k,l])=>`<button data-act="period" data-p="${k}" aria-pressed="${state.period===k}">${l}</button>`).join('')}</div>
+  <div class="stats">
+   <a class="stat" href="#ledger" data-act="goledger" data-acct="1000"><div class="k"><span>Cash</span>${ICON.wallet}</div><div class="v">${usd0(cash)}</div><div class="l">Cash balance</div><div class="l chg ${cashChg>=0?'in':'out'}">${cashChg>=0?'Up':'Down'} ${usd0(Math.abs(cashChg))} ${state.period==='month'?'in '+lab:state.period==='ytd'?'YTD':'overall'}</div></a>
+   <a class="stat" href="#ledger" data-act="goledger" data-acct="4000"><div class="k"><span>Revenue</span>${ICON.up}</div><div class="v">${usd0(I.totalRev)}</div><div class="l">Revenue ${lab}</div></a>
+   <a class="stat" href="#statements"><div class="k"><span>Expenses</span>${ICON.receipt}</div><div class="v rust">${usd0(exp)}</div><div class="l">Expenses ${lab}</div></a>
+   <a class="stat" href="#statements"><div class="k"><span>Net income</span>${ICON.bars}</div><div class="v${I.net<0?' rust':''}">${usd0(I.net)}</div><div class="l">${state.period==="ytd"?"Year to date":state.period==="month"?"This month, "+lab:"All time"}</div></a>
+  </div>
+  <section class="card"><div class="cardhd"><h2>Recent activity</h2><a href="#journal">View all →</a></div>${recent}</section>
+  <section class="card"><h2>Quick access</h2><div class="tiles">
+   <a class="tile" href="#journal">${ICON.book}Journal Entries</a><a class="tile" href="#ledger">${ICON.ledger}General Ledger</a>
+   <a class="tile" href="#trial-balance">${ICON.scale}Trial Balance</a><a class="tile" href="#statements">${ICON.bars}Financial Reports</a>
+   <a class="tile" href="#journal" data-act="gojournal" data-sec="imp">${ICON.up}Import Spreadsheet</a><a class="tile" href="#accounts">${ICON.doc}Chart of Accounts</a></div></section>
+  <p class="note">Sample data: the chart of accounts is the starter set. The year-to-date transactions are illustrative because none were supplied. Replace them on the Journal tab, or use Reset on the Accounts tab.</p>
+  <p class="foot">Northside Ledger · Financial year ${yr}</p>`;
+}
+let DL=null;
+try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{if(d){DL=d;render()}}).catch(()=>{})}catch(e){}
+function exportBar(){
+  if(!DL||state.tab==='home')return '';
+  return `<div class="expbar"><span id="exmsg" role="status"></span><button class="icon" data-act="export" aria-label="Export CSV"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg></button></div>`;
+}
+function renderNav(){
+  $('nav').innerHTML=TABS.map(([k,l])=>`<a href="#${k}"${state.tab===k?' aria-current="page"':''}>${l}</a>`).join('');
+}
+
+function viewAccounts(){
+  const s=sums(state.entries);
+  const rows=[...state.accounts].sort(byNum).map(a=>`<tr><td class="num"><a class="alink" href="#ledger" data-act="goledger" data-acct="${a.num}">${a.num}</a></td><td><a class="alink" href="#ledger" data-act="goledger" data-acct="${a.num}" title="Open ${esc(a.name)} in the ledger">${esc(a.name)}</a></td><td><span class="tag t-${a.type}">${a.type}</span></td><td class="n">${money(normalBal(a.type,s[a.num]))}</td></tr>`).join('');
+  const open=state.addOpen;
+  const plus='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const addPanel=`<section class="panel"><h2>Add account</h2>
+  <div class="mtabs one" role="tablist" aria-label="Add an account"><button class="mtab" role="tab" data-act="toggleadd" aria-selected="${open}" aria-expanded="${open}">${plus}<span>New account</span></button></div>
+  ${open?`<div class="mbody"><h3 class="mh">New account</h3><p class="sub">Format: a 4 digit number, a unique name, and a type. Numbers start with 1 for assets, 2 liabilities, 3 equity, 4 revenue, 5 cost of goods sold, 6 operating expenses.</p>
+  <div class="row"><div><label for="a-num">Number</label><input id="a-num" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="6400" value="${esc(state.acctDraft.num)}"></div>
+  <div><label for="a-type">Type</label><select id="a-type">${TYPES.map(t=>`<option${t===state.acctDraft.type?' selected':''}>${t}</option>`).join('')}</select></div>
+  <div style="grid-column:1/-1"><label for="a-name">Name</label><input id="a-name" placeholder="Insurance Expense" value="${esc(state.acctDraft.name)}"></div></div>
+  ${state.acctErrs.length?`<div class="err" role="alert"><ul>${state.acctErrs.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:''}
+  <div class="actions"><button class="primary" data-act="addacct">Add account</button><button data-act="canceladd">Cancel</button></div></div>`:''}</section>`;
+  return addPanel+`<section class="panel"><h2>Chart of accounts</h2><p class="sub">Every account the books can post to. Balances are shown on each account's normal side. Tap an account to see its ledger.</p>
+  <div class="legend">${TYPES.map(t=>`<span class="tag t-${t}">${t}</span>`).join('')}</div>
+  <div class="scroll"><table><thead><tr><th>No.</th><th>Account</th><th>Type</th><th class="n">Balance</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
+function totalsHTML(){
+  let D=0,C=0;
+  for(const l of state.draft.lines){const d=toCents(l.debit),c=toCents(l.credit);if(d>0)D+=d;if(c>0)C+=c}
+  const diff=D-C,ok=D===C&&D>0;
+  return `<div class="bar ${ok?'ok':'off'}" id="totals"><span>Debits <b>${usd(D)}</b></span><span>Credits <b>${usd(C)}</b></span><span>${ok?'Balanced':D===C?'Enter amounts':'Off by <b>'+usd(Math.abs(diff))+'</b> ('+(diff>0?'credits needed':'debits needed')+')'}</span></div>`;
+}
+// One container for both ways to add transactions. Tapping a tab opens it; tapping the open tab closes it.
+function addPanel(){
+  const m=state.mode,I=state.imp;
+  const svg=p=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const tab=(k,l,ic)=>`<button class="mtab" role="tab" data-act="mode" data-m="${k}" aria-selected="${m===k}" aria-expanded="${m===k}">${svg(ic)}<span>${l}</span></button>`;
+  return `<section class="panel"><h2>Add transactions</h2>
+  ${I.msg?`<div class="okmsg" role="status">${esc(I.msg)}</div>`:''}
+  <div class="mtabs" role="tablist" aria-label="How to add transactions">${tab('entry','New entry','<path d="M12 5v14M5 12h14"/>')}${tab('imp','Import','<path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/>')}</div>
+  ${m==='entry'?formHTML():m==='imp'?viewImport():''}</section>`;
+}
+function formHTML(){
+  const d=state.draft;
+  return `<div class="mbody"><h3 class="mh">New journal entry</h3><p class="sub">Each line is a debit or a credit to one account. Total debits must equal total credits.</p>
+  ${state.msg?`<div class="okmsg" role="status">${esc(state.msg)}</div>`:''}
+  <div class="row"><div><label for="e-date">Date</label><input id="e-date" type="date" value="${d.date}"></div>
+  <div style="grid-column:1/-1"><label for="e-memo">Memo</label><input id="e-memo" value="${esc(d.memo)}" placeholder="What happened, e.g. Paid November rent"></div></div>
+  <div style="margin-top:12px">${d.lines.map((l,i)=>`<div class="line" data-i="${i}">
+    <div class="acct"><label for="l-a${i}">Account</label><select id="l-a${i}" class="la">${acctOpts(l.acct)}</select></div>
+    <div><label for="l-d${i}">Debit</label><input id="l-d${i}" class="m ld" inputmode="decimal" placeholder="0.00" value="${esc(l.debit)}"></div>
+    <div><label for="l-c${i}">Credit</label><input id="l-c${i}" class="m lc" inputmode="decimal" placeholder="0.00" value="${esc(l.credit)}"></div>
+    <button class="x" data-act="rmline" data-i="${i}" aria-label="Remove line ${i+1}" title="Remove line" ${d.lines.length<=2?'disabled':''}>✕</button></div>`).join('')}</div>
+  <div class="actions"><button data-act="addline">Add line</button></div>
+  ${totalsHTML()}
+  <div id="errs">${state.errs.length?`<div class="err" role="alert"><b>This entry was not saved.</b><ul>${state.errs.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:''}</div>
+  <div class="actions"><button class="primary" data-act="save">Save entry</button><button data-act="clear">Clear</button></div></div>`;
+}
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function closePanel(){
+  const lock=state.lock,E=state.entries,A=state.accounts;
+  const months=[...new Set(E.map(e=>e.date.slice(0,7)))].sort().filter(m=>(!lock||monthEnd(m)>lock)&&monthEnd(m)<todayStr());
+  if(!months.includes(state.closeSel))state.closeSel=months[0]||'';
+  const sel=state.closeSel,end=sel?monthEnd(sel):'';
+  const label=m=>{const [y,mo]=m.split('-');return ['January','February','March','April','May','June','July','August','September','October','November','December'][+mo-1]+' '+y};
+  let h=`<section class="panel" id="closepanel"><h2>Month-end close</h2><p class="sub">Closing a month locks it. No entry can be dated in a closed month, so reviewed numbers cannot change quietly. To fix a closed month, reverse the entry and post the correction in an open month.</p>`;
+  if(state.closeMsg)h+=`<div class="okmsg" role="status">${esc(state.closeMsg)}</div>`;
+  h+=lock?`<p style="margin:0 0 12px"><b>Closed through ${fmtDate(lock)}</b></p>`:`<p class="sub" style="margin:0 0 12px">Nothing is closed yet.</p>`;
+  if(end){
+    const c=closeChecks(E,A,end);
+    h+=`<div class="row"><div><label for="close-sel">Close through</label><select id="close-sel">${months.map(m=>`<option value="${m}"${m===sel?' selected':''}>${label(m)} (${fmtDate(monthEnd(m))})</option>`).join('')}</select></div></div>
+    <ul class="chk"><li class="${c.tbOk?'ok':'bad'}">${c.tbOk?'Trial balance matches':'Trial balance does not match'}: debits ${usd(c.td)}</li><li class="${c.bsOk?'ok':'bad'}">${c.bsOk?'Assets equal liabilities plus equity':'Balance sheet does not balance'}</li><li class="ok">${c.n} ${c.n===1?'entry':'entries'} in ${label(sel)}; net income for the month ${usd(c.net)}</li></ul>
+    <div class="actions"><button class="primary" data-act="closemonth"${c.ok?'':' disabled'}>Close ${label(sel)}</button>${lock?'<button class="link danger" data-act="reopen">Reopen last closed month</button>':''}</div>`;
+  }else{
+    h+=`<p class="sub" style="margin:0 0 8px">${lock?'Every finished month is closed. The current month can be closed once it ends.':'There are no finished months with entries to close yet.'}</p>${lock?'<div class="actions"><button class="link danger" data-act="reopen">Reopen last closed month</button></div>':''}`;
+  }
+  return h+'</section>';
+}
+function viewJournal(){
+  const list=[...state.entries].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id);
+  const revBy={};state.entries.forEach(x=>{if(x.reverses)revBy[x.reverses]=x.id});
+  const today=todayStr();
+  const items=list.map(e=>{
+    const tot=e.lines.reduce((s,l)=>s+l.d,0);
+    const by=revBy[e.id],isRev=!!e.reverses,can=!by&&!isRev;
+    const badge=(state.lock&&e.date<=state.lock?` <span class="b sug">Closed</span>`:'')+(by?` <span class="b sug">Reversed by #${by}</span>`:isRev?` <span class="b sug">Reversal of #${e.reverses}</span>`:'');
+    const rd=today>=e.date?today:e.date;
+    return `<details${by?' class="rev-row"':''}><summary><span class="d">${fmtDate(e.date)}</span><span>${esc(e.memo)}${badge}</span><span class="t">${usd(tot)}</span></summary><div class="det"><div class="scroll"><table><thead><tr><th>Account</th><th class="n">Debit</th><th class="n">Credit</th></tr></thead><tbody>${e.lines.map(l=>`<tr><td>${esc(aName(l.acct))}</td><td class="n">${cell(l.d)}</td><td class="n">${cell(l.c)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="actions"><span class="sub" style="margin:0;align-self:center">Entry #${e.id}</span>${can?`<button class="link" data-act="revopen" data-id="${e.id}">Reverse entry</button>`:''}</div>
+    ${can?`<div class="revbox" id="rev-${e.id}" hidden><p class="sub" style="margin:0 0 8px">Posts a new entry with every debit and credit swapped. The original stays in the journal, so the record is complete.</p><div style="max-width:220px"><label for="rev-d${e.id}">Reversal date</label><input type="date" id="rev-d${e.id}" value="${rd}"></div><div class="err revmsg" role="alert" hidden></div><div class="actions"><button class="primary" data-act="revconfirm" data-id="${e.id}">Post reversal</button><button data-act="revcancel" data-id="${e.id}">Cancel</button></div></div>`:''}</div></details>`;
+  }).join('');
+  return addPanel()+closePanel()+`<section class="panel"><h2>Journal</h2><p class="sub">${state.entries.length} entries, newest first. Tap one to see its lines. Mistakes are fixed with a reversing entry, not by deleting.</p>${state.jmsg?`<div class="okmsg" role="status">${esc(state.jmsg)}</div>`:''}${items}</section>`;
+}
+
+const EXAMPLE='Date,Description,Amount,Account\n2026-12-03,Weekend plant sale - card deposits,1850.00,\n2026-12-04,GreenLeaf Wholesale - plant order,-3200.00,\n2026-12-05,Electric and internet bill,-214.30,\n2026-12-08,Riverbend Cafe payment on invoice,1900.00,\n2026-12-10,Payroll,-3600.00,6200\n2026-12-12,Display shelving for front window,-640.00,\n2026-12-15,First Community Bank loan payment,-490.00,\n2026-12-16,SQ *4471 misc,-45.00,';
+const SRC={provided:['From your file','ok'],suggested:['Suggested','sug'],guess:['Guess, please check','warn'],none:['Needs an account','warn']};
+function viewImport(){
+  const I=state.imp,rows=I.rows;
+  const cashOpts=[['Asset','Assets'],['Liability','Liabilities']].map(([t,l])=>`<optgroup label="${l}">`+state.accounts.filter(a=>a.type===t).sort(byNum).map(a=>`<option value="${a.num}"${a.num===I.cash?' selected':''}>${a.num} · ${esc(a.name)}</option>`).join('')+'</optgroup>').join('');
+  const pairMode=!!(rows&&rows.some(r=>r.pair)),liab=anchorIsLiab(),anchorName=(state.accounts.find(a=>a.num===I.cash)||{}).name||'the account';
+  let preview='';
+  if(rows){
+    const good=rows.filter(r=>!r.error),bad=rows.length-good.length,sel=good.filter(r=>r.include).length;
+    const chk=good.filter(r=>r.source==='guess'||r.source==='none').length,dups=good.filter(r=>r.dup).length;
+    preview=`<div class="prev"><h3 class="mh">Review ${rows.length} rows</h3>
+    <p class="sub">${sel} selected to import${chk?`, ${chk} need an account check`:''}${dups?`, ${dups} look like duplicates`:''}${bad?`, ${bad} cannot be read`:''}. Change any date, memo or account before importing. ${pairMode?'Each row debits one account and credits the other for the same amount.':liab?'Positive amounts increase what you owe on '+esc(anchorName)+' (charges); negative amounts reduce it (payments).':'Money in is a deposit to the account these rows came from, money out is a payment from it.'}</p>
+    ${rows.map((r,i)=>{
+      if(r.error)return `<div class="irow bad"><div class="ih"><span class="tag">Row ${r.n}</span><span class="neg">Skipped</span></div><div class="sub" style="margin:0">${esc(r.error)}</div></div>`;
+      const [lab,cls]=SRC[r.source];
+      if(r.pair)return `<div class="irow" data-ri="${i}"><div class="ih"><label class="chk"><input type="checkbox" class="ir-inc" id="ir-i${i}" ${r.include?'checked':''}> Import</label>
+      <span class="b ${cls}">${r.source==='provided'?'From your file':'Needs an account'}</span>${r.dup?'<span class="b warn">Possible duplicate</span>':''}<span class="a" style="margin-left:auto">${usd(r.cents)}</span></div>
+      <div class="ig"><div><label for="ir-d${i}">Date</label><input type="date" class="ir-date" id="ir-d${i}" value="${r.date}"></div>
+      <div><label for="ir-m${i}">Memo</label><input class="ir-memo" id="ir-m${i}" value="${esc(r.memo)}"></div>
+      <div><label for="ir-dr${i}">Debit account</label><select class="ir-dr" id="ir-dr${i}">${acctOpts(r.dr)}</select></div>
+      <div><label for="ir-cr${i}">Credit account</label><select class="ir-cr" id="ir-cr${i}">${acctOpts(r.cr)}</select></div></div>
+      ${r.note?`<div class="sub" style="margin:6px 0 0;font-size:12px">${esc(r.note)}</div>`:''}</div>`;
+      return `<div class="irow" data-ri="${i}"><div class="ih"><label class="chk"><input type="checkbox" class="ir-inc" id="ir-i${i}" ${r.include?'checked':''}> Import</label>
+      <span class="b ${cls}">${lab}</span>${r.dup?'<span class="b warn">Possible duplicate</span>':''}<span class="a ${r.cents>0?'in':'out'}" style="margin-left:auto">${r.cents>0?'+':'-'}${usd(Math.abs(r.cents))}</span></div>
+      <div class="ig"><div><label for="ir-d${i}">Date</label><input type="date" class="ir-date" id="ir-d${i}" value="${r.date}"></div>
+      <div><label for="ir-m${i}">Memo</label><input class="ir-memo" id="ir-m${i}" value="${esc(r.memo)}"></div>
+      <div><label for="ir-a${i}">Account</label><select class="ir-acct" id="ir-a${i}">${acctOpts(r.acct)}</select></div></div>
+      ${r.note?`<div class="sub" style="margin:6px 0 0;font-size:12px">${esc(r.note)}</div>`:''}</div>`;
+    }).join('')}
+    ${I.errs.length?`<div class="err" role="alert"><b>Nothing was imported.</b><ul>${I.errs.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`:''}
+    <div class="actions"><button class="primary" data-act="doimport">Import ${sel} ${sel===1?'entry':'entries'}</button><button data-act="impclear">Cancel</button></div></div>`;
+  }
+  return `<div class="mbody"><h3 class="mh">Import from a spreadsheet</h3>
+  <p class="sub">Start from the template so every file has the same columns: <b>Date</b>, <b>Description</b>, <b>Amount</b> (always positive), <b>Debit account</b> and <b>Credit account</b> (4 digit numbers or names). Each row debits one account and credits the other for the same amount, so every entry balances. Blank or unknown accounts are never guessed: the row is held back until you choose them in the preview.</p>
+  <details class="fmt"><summary><span class="q" aria-hidden="true">?</span>Accepted formats</summary>
+  <p><b>Files:</b> .csv, .tsv, .txt, .xlsx, .xls (first sheet), or pasted rows with a header row.<br><b>Date:</b> YYYY-MM-DD, or M/D/YYYY (US order).<br><b>Amount:</b> positive, up to 2 decimals; $ and commas are fine.<br><b>Accounts:</b> the 4 digit number, or the exact name.</p>
+  <p class="accts">${[...state.accounts].sort(byNum).map(a=>`<span><b>${a.num}</b> ${esc(a.name)}</span>`).join('')}</p></details>
+  <p class="sub">Other files work too. A bank download with Date, Description and Amount (money in positive, money out negative) is read with an account suggested from keywords in the description. That is keyword matching, not AI, and guesses start unchecked.</p>
+  ${pairMode?'':`<div style="max-width:420px"><label for="imp-cash">Account these rows came from (bank, cash or credit card)</label><select id="imp-cash">${cashOpts}</select><p class="sub" style="margin:6px 0 0;font-size:12px">${liab?'For a credit card or other liability, positive amounts increase what you owe.':'Not needed if your file has Debit account and Credit account columns.'}</p></div>`}
+  <div style="margin-top:12px"><label for="imp-file">Spreadsheet file</label><input id="imp-file" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls"></div>
+  <div style="margin-top:12px"><label for="imp-text">Or paste rows</label><textarea id="imp-text" placeholder="Date,Description,Amount,Account">${esc(I.text)}</textarea></div>
+  ${I.err?`<div class="err" role="alert">${esc(I.err)}</div>`:''}
+  <div class="actions"><button class="primary" data-act="impreview">Preview</button><button data-act="impexample">Load example</button>${DL?'<button data-act="imptemplate" data-t="pair">Download template</button>':''}</div><p id="tplmsg" class="sub" role="status" style="margin:8px 0 0"></p>${preview}</div>`;
+}
+const anchorIsLiab=()=>(state.accounts.find(a=>a.num===state.imp.cash)||{}).type==='Liability';
+function loadTable(tab){
+  state.imp.table=tab;
+  const r=buildImportRows(tab,state.accounts,state.entries,anchorIsLiab());
+  state.imp.errs=[];state.imp.msg='';
+  if(r.error){state.imp.err=r.error;state.imp.rows=null}else{state.imp.err='';state.imp.rows=r.rows}
+  keepScroll();
+}
+function keepScroll(){const y=window.scrollY;render();window.scrollTo(0,y)}
+function ledgerSelect(){
+  return `<div style="max-width:420px"><label for="l-acct">Account</label><select id="l-acct"><option value="all"${state.ledger==='all'?' selected':''}>All accounts</option>${acctOpts(state.ledger).replace('<option value="">Choose account…</option>','')}</select></div>`;
+}
+function viewLedgerAll(){
+  const R=allLines(state.entries,state.accounts),td=R.reduce((s,r)=>s+r.d,0),tc=R.reduce((s,r)=>s+r.c,0);
+  const body=R.map(r=>`<tr><td class="dt">${fmtDate(r.date)}</td><td class="num">#${r.id}</td><td>${esc(r.acct+' · '+r.name)}</td><td>${esc(r.memo)}</td><td class="n">${cell(r.d)}</td><td class="n">${cell(r.c)}</td></tr>`).join('');
+  return `<section class="panel"><h2>Account ledger</h2><p class="sub">Every line posted to any account, in date order.</p>${ledgerSelect()}
+  <p class="sub" style="margin-top:12px">${R.length} lines across ${state.entries.length} entries. Running balances show when you pick a single account.</p>
+  <div class="scroll"><table><thead><tr><th>Date</th><th>Entry</th><th>Account</th><th>Memo</th><th class="n">Debit</th><th class="n">Credit</th></tr></thead><tbody>${body||'<tr><td colspan="6">No entries yet.</td></tr>'}
+  <tr class="total"><td colspan="4">Total</td><td class="n">${money(td)}</td><td class="n">${money(tc)}</td></tr></tbody></table></div>
+  <div class="check ${td===tc?'pos':'neg'}">${td===tc?'✓ Debits equal credits':'✗ Out of balance by '+usd(Math.abs(td-tc))}</div></section>`;
+}
+function viewLedger(){
+  if(state.ledger==='all')return viewLedgerAll();
+  const L=ledgerFor(+state.ledger,state.entries,state.accounts);
+  const a=L.acct;
+  const body=L.rows.map(r=>`<tr><td class="dt">${fmtDate(r.date)}</td><td>${esc(r.memo)}</td><td class="n">${cell(r.d)}</td><td class="n">${cell(r.c)}</td><td class="n">${money(r.bal)}</td></tr>`).join('');
+  return `<section class="panel"><h2>Account ledger</h2><p class="sub">Every line posted to one account, in date order, with a running balance.</p>
+  ${ledgerSelect()}
+  ${a?`<p class="sub" style="margin-top:12px">${a.type} account, normal balance ${NORMAL[a.type]==='D'?'debit':'credit'}. ${L.rows.length} lines.</p>
+  <div class="scroll"><table><thead><tr><th>Date</th><th>Memo</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th></tr></thead><tbody>${body||'<tr><td colspan="5">No lines posted to this account yet.</td></tr>'}
+  <tr class="total"><td colspan="4">Ending balance</td><td class="n">${money(L.end)}</td></tr></tbody></table></div>`:''}</section>`;
+}
+
+function asOfCtl(){return `<div style="max-width:220px;margin-bottom:14px"><label for="asof">As of</label><input id="asof" type="date" value="${state.asOf}"></div>`}
+function viewTB(){
+  const T=trialBalance(state.entries,state.accounts,state.asOf);
+  const ok=T.td===T.tc;
+  return `<section class="panel"><h2>Trial balance</h2><p class="sub">Every account's balance in a debit or credit column. If every entry balanced, the totals match.</p>${asOfCtl()}
+  <div class="scroll"><table><thead><tr><th>No.</th><th>Account</th><th class="n">Debit</th><th class="n">Credit</th></tr></thead><tbody>
+  ${T.rows.map(r=>`<tr><td class="num">${r.num}</td><td>${esc(r.name)}</td><td class="n">${cell(r.debit)}</td><td class="n">${cell(r.credit)}</td></tr>`).join('')}
+  <tr class="total"><td></td><td>Total</td><td class="n">${money(T.td)}</td><td class="n">${money(T.tc)}</td></tr></tbody></table></div>
+  <div class="check ${ok?'pos':'neg'}">${ok?'✓ Debits equal credits':'✗ Out of balance by '+usd(Math.abs(T.td-T.tc))}</div></section>`;
+}
+function secRows(rows){return rows.map(r=>`<tr><td class="ind">${esc(r.name)}</td><td class="n">${money(r.amt)}</td></tr>`).join('')||''}
+function viewStatements(){
+  const yr=state.asOf.slice(0,4),from=yr+'-01-01',which=state.stmt;
+  const I=incomeStatement(state.entries,state.accounts,from,state.asOf);
+  const B=balanceSheet(state.entries,state.accounts,state.asOf);
+  const ok=B.diff===0;
+  const svg=p=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const tab=(k,l,ic)=>`<button class="mtab" role="tab" data-act="stmt" data-s="${k}" aria-selected="${which===k}">${svg(ic)}<span>${l}</span></button>`;
+  const income=`<div class="mbody"><h3 class="mh">Income statement</h3><p class="sub">${fmtDate(from)} through ${fmtDate(state.asOf)}</p>
+  <div class="scroll"><table><tbody>
+  <tr class="group"><td colspan="2">Revenue</td></tr>${secRows(I.rev)}<tr class="sub"><td>Total revenue</td><td class="n">${money(I.totalRev)}</td></tr>
+  <tr class="group"><td colspan="2">Cost of goods sold</td></tr>${secRows(I.cogs)}<tr class="sub"><td>Total cost of goods sold</td><td class="n">${money(I.totalCogs)}</td></tr>
+  <tr class="sub"><td>Gross profit</td><td class="n">${money(I.gross)}</td></tr>
+  <tr class="group"><td colspan="2">Operating expenses</td></tr>${secRows(I.opex)}<tr class="sub"><td>Total operating expenses</td><td class="n">${money(I.totalOpex)}</td></tr>
+  <tr class="total"><td>Net income</td><td class="n">${usd(I.net)}</td></tr></tbody></table></div></div>`;
+  const balance=`<div class="mbody"><h3 class="mh">Balance sheet</h3><p class="sub">As of ${fmtDate(state.asOf)}</p>
+  <div class="scroll"><table><tbody>
+  <tr class="group"><td colspan="2">Assets</td></tr>${secRows(B.assets)}<tr class="sub"><td>Total assets</td><td class="n">${usd(B.tA)}</td></tr>
+  <tr class="group"><td colspan="2">Liabilities</td></tr>${secRows(B.liab)}<tr class="sub"><td>Total liabilities</td><td class="n">${money(B.tL)}</td></tr>
+  <tr class="group"><td colspan="2">Equity</td></tr>${secRows(B.eq)}<tr><td class="ind">Net income to date</td><td class="n">${money(B.ni)}</td></tr><tr class="sub"><td>Total equity</td><td class="n">${money(B.tE)}</td></tr>
+  <tr class="total"><td>Total liabilities and equity</td><td class="n">${usd(B.tL+B.tE)}</td></tr></tbody></table></div>
+  <div class="check ${ok?'pos':'neg'}">${ok?'✓ Assets equal liabilities plus equity':'✗ Assets differ from liabilities plus equity by '+usd(Math.abs(B.diff))}</div></div>`;
+  return `<section class="panel"><h2>Financial statements</h2><p class="sub">Year to date, through the date below.</p>${asOfCtl()}
+  <div class="mtabs" role="tablist" aria-label="Statement">${tab('income','Income','<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>')}${tab('balance','Balance sheet','<path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-3 7h6zM19 7l-3 7h6z"/>')}</div>
+  ${which==='balance'?balance:income}</section>`;
+}
+
+function render(){
+  renderNav();renderHeader();
+  const v={home:viewHome,accounts:viewAccounts,journal:viewJournal,ledger:viewLedger,'trial-balance':viewTB,statements:viewStatements}[state.tab]||viewHome;
+  const foot=`<div class="actions" style="margin-top:0"><button class="link danger" data-act="reset">Reset to sample data</button></div>`;
+  $('app').innerHTML=exportBar()+v()+(state.tab==='accounts'?foot:'');
+}
+function route(){
+  let h=location.hash.replace('#','');
+  if(h==='import'){state.mode='imp';location.hash='journal';return}
+  state.tab=TABS.some(t=>t[0]===h)?h:'home';
+  state.msg=state.tab==='journal'?state.msg:'';
+  if(state.tab!=='journal')state.jmsg='';
+  render();
+  window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+
+function refreshTotals(){const t=$('totals');if(t)t.outerHTML=totalsHTML()}
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='imp-text')state.imp.text=t.value;
+  else if(t.closest&&t.closest('.irow')&&state.imp.rows){
+    const r=state.imp.rows[+t.closest('.irow').dataset.ri];
+    if(t.classList.contains('ir-date'))r.date=t.value;
+    if(t.classList.contains('ir-memo'))r.memo=t.value;
+  }
+  else if(t.id==='e-date')state.draft.date=t.value;
+  else if(t.id==='e-memo')state.draft.memo=t.value;
+  else if(t.closest&&t.closest('.line')){
+    const i=+t.closest('.line').dataset.i,l=state.draft.lines[i];
+    if(t.classList.contains('la'))l.acct=t.value;
+    if(t.classList.contains('ld'))l.debit=t.value;
+    if(t.classList.contains('lc'))l.credit=t.value;
+    refreshTotals();
+  }
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='imp-cash'){const was=anchorIsLiab();state.imp.cash=+t.value;if(state.imp.rows&&state.imp.table&&was!==anchorIsLiab()){loadTable(state.imp.table);return}if(was!==anchorIsLiab()){keepScroll();return}}
+  if(t.id==='close-sel'){state.closeSel=t.value;state.closeMsg='';keepScroll()}
+  if(t.id==='imp-file'&&t.files&&t.files[0]){
+    const f=t.files[0],rd=new FileReader(),fail=m=>{state.imp.err=m;state.imp.rows=null;keepScroll()};
+    if(/\.xlsx?$/i.test(f.name)){
+      if(!window.XLSX){fail('The spreadsheet reader did not load. Save the sheet as CSV and upload that, or paste the rows instead.');return}
+      rd.onload=()=>{try{const wb=XLSX.read(rd.result,{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];loadTable(XLSX.utils.sheet_to_json(ws,{header:1,raw:false,dateNF:'yyyy-mm-dd',blankrows:false}))}catch(err){fail('That file could not be read. Try saving it as CSV.')}};
+      rd.readAsArrayBuffer(f);
+    }else{rd.onload=()=>loadTable(csvParse(rd.result));rd.readAsText(f)}
+    rd.onerror=()=>fail('That file could not be read.');
+  }
+  if(t.classList&&(t.classList.contains('ir-dr')||t.classList.contains('ir-cr'))&&state.imp.rows){
+    const r=state.imp.rows[+t.closest('.irow').dataset.ri];
+    if(t.classList.contains('ir-dr'))r.dr=t.value;else r.cr=t.value;
+    r.source=r.dr&&r.cr&&r.dr!==r.cr?'provided':'none';r.note=r.dr&&r.cr&&r.dr===r.cr?'Debit and credit accounts are the same.':'';
+    if(r.source==='provided'&&!r.include&&!r.dup)r.include=true;
+    keepScroll();return;
+  }
+  if(t.classList&&t.classList.contains('ir-acct')&&state.imp.rows){const r=state.imp.rows[+t.closest('.irow').dataset.ri];r.acct=t.value;r.source=t.value?'provided':'none';if(t.value&&!r.include&&!r.dup)r.include=true;keepScroll()}
+  if(t.classList&&t.classList.contains('ir-inc')&&state.imp.rows){state.imp.rows[+t.closest('.irow').dataset.ri].include=t.checked;keepScroll()}
+  if(t.id==='l-acct'){state.ledger=t.value==='all'?'all':+t.value;render()}
+  if(t.id==='asof'&&t.value){state.asOf=t.value;render()}
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const act=b.dataset.act;
+  if(act==='export'){
+    if(!DL)return;
+    const rows=exportRows(state.tab,{accounts:state.accounts,entries:state.entries,asOf:state.asOf,period:state.period,ledger:state.ledger==='all'?'all':+state.ledger});
+    const base='northside-'+state.tab+(state.tab==='ledger'?'-'+state.ledger:'')+'-'+state.asOf;
+    const out=$('exmsg'),data=csvOut(rows),name=base+'.csv';
+    DL.save({filename:name,data}).then(()=>{out.textContent='Saved '+name}).catch(err=>{
+      const c=err&&err.code;
+      out.textContent=c==='declined'?'Export cancelled.':c==='host_unavailable'?'This app cannot save files. Open the page in a browser or on a computer.':'The file could not be saved here.';
+    });
+    return;
+  }
+  if(act==='mode'){state.mode=state.mode===b.dataset.m?null:b.dataset.m;state.imp.msg='';render();return}
+  if(act==='goledger'){state.ledger=+b.dataset.acct;return}
+  if(act==='gojournal'){state.mode=b.dataset.sec;return}
+  if(act==='impreview'){loadTable(csvParse(state.imp.text));return}
+  if(act==='imptemplate'){
+    if(!DL)return;const d=state.asOf||maxDate(),out=$('tplmsg');
+    const rows=b.dataset.t==='pair'?[['Date','Description','Amount','Debit account','Credit account'],[d,'EXAMPLE - rent paid',2400,'6100','1000'],[d,'EXAMPLE - customer paid an invoice',1900,'1000','1100'],[d,'EXAMPLE - owner put in money',5000,'1000','3000']]:[['Date','Description','Amount','Account'],[d,'EXAMPLE - weekend plant sales (money in is positive)',1850,'4000'],[d,'EXAMPLE - rent paid (money out is negative)',-2400,'6100'],[d,'EXAMPLE - leave Account blank to get a suggestion',-85,'']];
+    DL.save({filename:b.dataset.t==='pair'?'northside-import-template-debit-credit.csv':'northside-import-template.csv',data:csvOut(rows)}).then(()=>{if(out)out.textContent='Template saved. Fill it in, delete or replace the EXAMPLE rows, then upload it here.'}).catch(err=>{const c=err&&err.code;if(out)out.textContent=c==='declined'?'Download cancelled.':c==='host_unavailable'?'This app cannot save files. Open the page in a browser or on a computer.':'The template could not be saved here.'});
+    return;
+  }
+  if(act==='impexample'){state.imp.text=EXAMPLE;state.imp.err='';state.imp.rows=null;render();return}
+  if(act==='impclear'){state.imp.rows=null;state.imp.errs=[];state.imp.err='';render();return}
+  if(act==='doimport'){
+    const I=state.imp,errs=[],made=[];
+    I.rows.forEach(r=>{
+      if(r.error||!r.include)return;
+      const lab='Row '+r.n+' ('+r.memo+')';
+      let draft;
+      if(r.pair){
+        if(!r.dr||!r.cr){errs.push(lab+': choose both a debit account and a credit account.');return}
+        if(r.dr===r.cr){errs.push(lab+': the debit and credit accounts are the same. Pick two different accounts.');return}
+        const amt=fmt(r.cents);
+        draft={date:r.date,memo:r.memo,lines:[{acct:r.dr,debit:amt,credit:''},{acct:r.cr,debit:'',credit:amt}]};
+      }else{
+        if(!r.acct){errs.push(lab+': choose an account.');return}
+        if(+r.acct===I.cash){errs.push(lab+': the account is the same as the account these rows came from. Pick the other side of the transaction.');return}
+        const amt=fmt(Math.abs(r.cents)),other=String(r.acct),bank=String(I.cash),bankDebit=anchorIsLiab()?r.cents<0:r.cents>0;
+        draft={date:r.date,memo:r.memo,lines:bankDebit?[{acct:bank,debit:amt,credit:''},{acct:other,debit:'',credit:amt}]:[{acct:other,debit:amt,credit:''},{acct:bank,debit:'',credit:amt}]};
+      }
+      const v=validateEntry(draft,state.accounts,state.lock,fiscalYear());
+      if(!v.ok){errs.push(lab+': '+v.errors[0]);return}
+      made.push({date:r.date,memo:r.memo.trim(),lines:v.lines});
+    });
+    if(!made.length&&!errs.length)errs.push('Nothing is selected. Tick at least one row to import.');
+    I.errs=errs;
+    if(errs.length){keepScroll();return}
+    let id=state.entries.reduce((m,x)=>Math.max(m,x.id),0);
+    made.forEach(e=>{e.id=++id;state.entries.push(e)});
+    persist();state.asOf=maxDate();state.draft=newDraft();
+    I.rows=null;I.text='';I.errs=[];I.err='';I.msg=made.length+(made.length===1?' entry':' entries')+' imported. Every one balanced, and the trial balance still matches.';
+    render();window.scrollTo(0,0);return;
+  }
+  if(act==='stmt'){state.stmt=b.dataset.s;keepScroll();return}
+  if(act==='toggleadd'){state.addOpen=!state.addOpen;state.acctErrs=[];render();const n=$('a-num');if(n)n.focus();return}
+  if(act==='openadd'){state.addOpen=true;state.acctErrs=[];render();const n=$('a-num');if(n)n.focus();return}
+  if(act==='canceladd'){state.addOpen=false;state.acctErrs=[];state.acctDraft={num:'',name:'',type:'Asset'};render();return}
+  if(act==='closemonth'){
+    const sel=state.closeSel;if(!sel)return;const end=monthEnd(sel),c=closeChecks(state.entries,state.accounts,end);
+    if(!c.ok){state.closeMsg='This month cannot be closed until the books balance.';render();return}
+    state.lock=end;persist();state.closeSel='';state.closeMsg='Closed through '+fmtDate(end)+'. Entries dated on or before that day are locked.';render();return;
+  }
+  if(act==='reopen'){
+    if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to reopen';return}
+    const [y,m]=state.lock.split('-').map(Number),prev=new Date(y,m-2,1),pe=prev.getFullYear()+'-'+pad(prev.getMonth()+1);
+    const was=state.lock;state.lock=state.entries.some(e=>e.date.slice(0,7)<=pe)?monthEnd(pe):'';
+    persist();state.closeSel='';state.closeMsg='Reopened. The books were closed through '+fmtDate(was)+(state.lock?' and are now closed through '+fmtDate(state.lock)+'.':' and none of them is closed now.');render();return;
+  }
+  if(act==='period'){state.period=b.dataset.p;render();return}
+  if(act==='addline'){state.draft.lines.push({acct:'',debit:'',credit:''});render()}
+  if(act==='rmline'){if(state.draft.lines.length>2){state.draft.lines.splice(+b.dataset.i,1);render()}}
+  if(act==='clear'){state.draft=newDraft(state.draft.date);state.errs=[];state.msg='';render()}
+  if(act==='save'){
+    const r=validateEntry(state.draft,state.accounts,state.lock,fiscalYear());
+    if(!r.ok){state.errs=r.errors;state.msg='';render();const x=$('errs');if(x&&x.scrollIntoView)x.scrollIntoView({block:'center'});return}
+    const id=state.entries.reduce((m,x)=>Math.max(m,x.id),0)+1;
+    state.entries.push({id,date:state.draft.date,memo:state.draft.memo.trim(),lines:r.lines});
+    persist();state.asOf=maxDate();state.msg='Entry #'+id+' saved.';state.errs=[];state.draft=newDraft(state.draft.date);render();
+  }
+  if(act==='revopen'){const bx=$('rev-'+b.dataset.id);if(bx)bx.hidden=!bx.hidden;return}
+  if(act==='revcancel'){const bx=$('rev-'+b.dataset.id);if(bx)bx.hidden=true;return}
+  if(act==='revconfirm'){
+    const id=+b.dataset.id,orig=state.entries.find(x=>x.id===id),bx=$('rev-'+id),msg=bx.querySelector('.revmsg'),date=$('rev-d'+id).value;
+    const fail=m=>{msg.textContent=m;msg.hidden=false};
+    if(!orig)return fail('That entry no longer exists.');
+    if(state.entries.some(x=>x.reverses===id))return fail('That entry has already been reversed.');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return fail('Pick a date for the reversal.');
+    if(state.lock&&date<=state.lock)return fail('That date is in a closed month (closed through '+fmtDate(state.lock)+'). Date the reversal after that, or reopen the month first.');
+    if(+date.slice(0,4)!==fiscalYear())return fail('The reversal is dated '+date.slice(0,4)+', but these books cover '+fiscalYear()+'. Check the year.');
+    if(date<orig.date)return fail('The reversal cannot be dated before the original entry ('+orig.date+').');
+    const nid=state.entries.reduce((m,x)=>Math.max(m,x.id),0)+1;
+    state.entries.push({id:nid,date,memo:'Reversal of #'+id+': '+orig.memo,reverses:id,lines:orig.lines.map(l=>({acct:l.acct,d:l.c,c:l.d}))});
+    persist();state.asOf=maxDate();
+    state.jmsg='Entry #'+id+' was reversed by new entry #'+nid+'. Both stay in the journal and the ledger.';
+    render();return;
+  }
+  if(act==='reset'){
+    if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to erase your changes';return}
+    state.accounts=seedAccounts();state.entries=seedEntries();state.asOf=maxDate();state.draft=newDraft();state.errs=[];state.msg='';state.lock='';state.closeSel='';state.closeMsg='';persist();render();
+  }
+  if(act==='addacct'){
+    const num=$('a-num').value.trim(),name=$('a-name').value.trim(),type=$('a-type').value,errs=[];
+    if(!/^\d{4}$/.test(num))errs.push('Enter a 4 digit account number, like 6400.');
+    else if(state.accounts.some(a=>a.num===+num))errs.push('Account number '+num+' is already used by '+state.accounts.find(a=>a.num===+num).name+'.');
+    if(!name)errs.push('Enter an account name.');
+    else if(state.accounts.some(a=>a.name.toLowerCase()===name.toLowerCase()))errs.push('An account named "'+name+'" already exists.');
+    state.acctErrs=errs;state.acctDraft={num,name,type};
+    if(!errs.length){state.accounts.push({num:+num,name,type});persist();state.addOpen=false;state.acctDraft={num:'',name:'',type:'Asset'}}
+    render();
+  }
+});
+route();
+</script>
+
+</body></html>
